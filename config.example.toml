@@ -1,0 +1,45 @@
+# umbra 配置 — 默认位置 ~/.config/umbriel/umbra.toml
+# 修改后自动热重载（无需重启守护进程）
+
+[umbra.plugins]
+fcitx5 = true
+sleepy = false
+
+# ==============================================================================
+# fcitx5 插件：窗口焦点变化时自动切换输入法模式
+#
+# 每条规则可包含：
+#   app_id     - 匹配窗口 app_id 的正则（字符串或字符串列表）
+#   title      - 匹配窗口标题的正则（字符串或字符串列表）
+#   input_mode - "english" 或 "chinese"
+#
+# 匹配逻辑：app_id 与 title 任一命中即触发（OR），列表内任一命中即触发。
+# 匹配不区分大小写。第一条命中的规则生效。
+
+# [[fcitx5]]
+# app_id = "^kitty$"
+# input_mode = "english"
+
+# [[fcitx5]]
+# app_id = ["^QQ$", "^wechat$", "^com\\.ayugram\\.desktop$"]
+# input_mode = "chinese"
+
+# ==============================================================================
+# sleepy 插件：上报焦点窗口 / 媒体播放到 Sleepy 服务端
+
+# [sleepy]
+# server_url = "https://sleepy.example.com"
+# device_id = "umbriel-desktop"
+# device_name = "Umbriel Desktop"
+# # 可选：bearer token（服务端启用 token 鉴权时）
+# token = ""
+# # 可选：部分部署需要在 payload 里带 secret
+# secret = ""
+# # true 时优先用 app_id 作为状态文本，否则用窗口标题
+# prefer_app_id = false
+#
+# # 可选：MPRIS 媒体播放上报（独立 device）
+# media_process_name = "splayer|spotify"
+# media_device_id = "umbriel-media"
+# media_device_name = "Umbriel Media"
+# media_poll_interval = 5
