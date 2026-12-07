@@ -53,9 +53,24 @@ fn default_media_poll_interval() -> u64 {
 }
 
 fn media_enabled(config: &SleepyConfig) -> bool {
-    !config.media_process_name.as_deref().unwrap_or("").trim().is_empty()
-        && !config.media_device_id.as_deref().unwrap_or("").trim().is_empty()
-        && !config.media_device_name.as_deref().unwrap_or("").trim().is_empty()
+    !config
+        .media_process_name
+        .as_deref()
+        .unwrap_or("")
+        .trim()
+        .is_empty()
+        && !config
+            .media_device_id
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .is_empty()
+        && !config
+            .media_device_name
+            .as_deref()
+            .unwrap_or("")
+            .trim()
+            .is_empty()
 }
 
 impl FromConfig for SleepyConfig {
@@ -107,10 +122,7 @@ impl SleepyPlugin {
             }
         }
 
-        let endpoint = format!(
-            "{}/api/device/set",
-            config.server_url.trim_end_matches('/')
-        );
+        let endpoint = format!("{}/api/device/set", config.server_url.trim_end_matches('/'));
 
         let mut request = client.post(endpoint).json(&Value::Object(body));
         if let Some(token) = &config.token {

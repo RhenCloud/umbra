@@ -118,7 +118,9 @@ impl Default for PluginManager {
 
 impl PluginManager {
     pub fn new() -> Self {
-        Self { plugins: Vec::new() }
+        Self {
+            plugins: Vec::new(),
+        }
     }
 
     /// Distribute one semantic event to interested plugins.
@@ -133,7 +135,12 @@ impl PluginManager {
         }
     }
 
-    async fn init_or_update_plugin<F>(&mut self, name: &str, enabled: bool, create_plugin: F) -> Result<()>
+    async fn init_or_update_plugin<F>(
+        &mut self,
+        name: &str,
+        enabled: bool,
+        create_plugin: F,
+    ) -> Result<()>
     where
         F: FnOnce() -> PluginEnum,
     {
@@ -141,7 +148,10 @@ impl PluginManager {
 
         if enabled {
             if let Some(idx) = existing {
-                debug!("plugin {} exists, keeping (config updates happen separately)", name);
+                debug!(
+                    "plugin {} exists, keeping (config updates happen separately)",
+                    name
+                );
                 let _ = idx;
             } else {
                 info!("initializing plugin: {}", name);
@@ -168,8 +178,11 @@ impl PluginManager {
 ///
 /// Connects to umbriel, subscribes to `events`, forwards each raw line to
 /// `on_line`, reconnects forever with a 1s backoff.
-pub async fn event_stream_loop<F, Fut>(client: UmbrielClient, events: &'static [&'static str], mut on_line: F)
-where
+pub async fn event_stream_loop<F, Fut>(
+    client: UmbrielClient,
+    events: &'static [&'static str],
+    mut on_line: F,
+) where
     F: FnMut(String) -> Fut + Send + 'static,
     Fut: std::future::Future<Output = ()> + Send,
 {

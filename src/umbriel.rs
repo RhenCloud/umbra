@@ -109,10 +109,11 @@ pub struct UmbrielClient {
 impl UmbrielClient {
     /// Create a client, resolving the socket path from the environment.
     pub fn new() -> Result<Self> {
-        let runtime_dir = std::env::var("XDG_RUNTIME_DIR")
-            .context("XDG_RUNTIME_DIR not set")?;
-        let wayland_display = std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
-        let socket_path = PathBuf::from(runtime_dir).join(format!("umbriel-{}.sock", wayland_display));
+        let runtime_dir = std::env::var("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR not set")?;
+        let wayland_display =
+            std::env::var("WAYLAND_DISPLAY").unwrap_or_else(|_| "wayland-0".into());
+        let socket_path =
+            PathBuf::from(runtime_dir).join(format!("umbriel-{}.sock", wayland_display));
         let launch_token = std::env::var("UMBRIEL_LAUNCH_TOKEN").ok();
         Ok(Self {
             socket_path: Arc::new(socket_path),
@@ -237,7 +238,10 @@ pub enum UmbrielEvent {
     Workspaces(Vec<Workspace>),
     /// Some other event we don't model yet (theme, outputs, ...).
     #[allow(dead_code)]
-    Other { event: String, raw: Value },
+    Other {
+        event: String,
+        raw: Value,
+    },
 }
 
 impl UmbrielEvent {
@@ -255,13 +259,13 @@ impl UmbrielEvent {
         let data = value.get("data").cloned().unwrap_or(Value::Null);
         match event.as_str() {
             "windows" => {
-                let windows: Vec<Window> = serde_json::from_value(data)
-                    .context("failed to parse windows snapshot")?;
+                let windows: Vec<Window> =
+                    serde_json::from_value(data).context("failed to parse windows snapshot")?;
                 Ok(UmbrielEvent::Windows(windows))
             }
             "workspaces" => {
-                let workspaces: Vec<Workspace> = serde_json::from_value(data)
-                    .context("failed to parse workspaces snapshot")?;
+                let workspaces: Vec<Workspace> =
+                    serde_json::from_value(data).context("failed to parse workspaces snapshot")?;
                 Ok(UmbrielEvent::Workspaces(workspaces))
             }
             other => {
@@ -282,7 +286,12 @@ impl UmbrielEvent {
 pub fn is_connect_error(err: &anyhow::Error) -> bool {
     err.chain().any(|e| {
         e.downcast_ref::<std::io::Error>()
-            .map(|io| matches!(io.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused))
+            .map(|io| {
+                matches!(
+                    io.kind(),
+                    std::io::ErrorKind::NotFound | std::io::ErrorKind::ConnectionRefused
+                )
+            })
             .unwrap_or(false)
     })
 }

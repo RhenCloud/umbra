@@ -67,7 +67,9 @@ impl Config {
 
 /// Deserialize either a single string or a list of strings into Vec<String>.
 /// (Shared by fcitx5 rules and future plugins.)
-pub(crate) fn deserialize_string_or_vec<'de, D>(deserializer: D) -> Result<Option<Vec<String>>, D::Error>
+pub(crate) fn deserialize_string_or_vec<'de, D>(
+    deserializer: D,
+) -> Result<Option<Vec<String>>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -86,7 +88,10 @@ where
             }
             Ok(Some(out))
         }
-        Some(other) => Err(Error::custom(format!("expected string or list, got {}", other))),
+        Some(other) => Err(Error::custom(format!(
+            "expected string or list, got {}",
+            other
+        ))),
     }
 }
 

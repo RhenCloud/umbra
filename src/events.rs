@@ -13,9 +13,7 @@ pub enum UmbraEvent {
     /// The compositor-global focused window changed.
     /// `window` is the full window object when it exists in the snapshot
     /// (None when focus moved to nothing, e.g. empty workspace or lock screen).
-    FocusChanged {
-        window: Option<Window>,
-    },
+    FocusChanged { window: Option<Window> },
     // Reserved for future plugins — not emitted yet:
     // WindowOpened { window: Window },
     // WindowClosed { window_id: String },
@@ -67,7 +65,10 @@ impl EventNormalizer {
 
     /// Rebuild state without emitting events (used at startup).
     pub fn seed(&mut self, windows: Vec<Window>, workspaces: Vec<Workspace>) {
-        self.snapshot = Snapshot { windows, workspaces };
+        self.snapshot = Snapshot {
+            windows,
+            workspaces,
+        };
         self.window_index = self
             .snapshot
             .windows

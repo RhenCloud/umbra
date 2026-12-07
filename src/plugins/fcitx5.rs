@@ -108,7 +108,10 @@ impl Fcitx5Plugin {
     }
 
     async fn handle_focused_window(&mut self, window: &crate::umbriel::Window) -> Result<()> {
-        if !self.handle_throttle.check_and_update(Duration::from_millis(200)) {
+        if !self
+            .handle_throttle
+            .check_and_update(Duration::from_millis(200))
+        {
             return Ok(());
         }
 
@@ -130,7 +133,9 @@ impl Fcitx5Plugin {
 
                 if let Some(current_mode) = Self::get_current_input_mode()? {
                     if current_mode != target_mode
-                        && self.switch_throttle.check_and_update(Duration::from_millis(200))
+                        && self
+                            .switch_throttle
+                            .check_and_update(Duration::from_millis(200))
                     {
                         info!(
                             "switching fcitx5 input mode {:?} → {:?} for window {} ({:?})",
@@ -152,7 +157,10 @@ impl Plugin for Fcitx5Plugin {
     type Config = Fcitx5PluginConfig;
 
     fn new(client: UmbrielClient, config: Fcitx5PluginConfig) -> Self {
-        info!("fcitx5 plugin initialized with {} rules", config.rules.len());
+        info!(
+            "fcitx5 plugin initialized with {} rules",
+            config.rules.len()
+        );
         Self {
             client,
             config,
