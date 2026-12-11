@@ -43,3 +43,16 @@ sleepy = false
 # media_device_id = "umbriel-media"
 # media_device_name = "Umbriel Media"
 # media_poll_interval = 5
+#
+# # 可选：按正则屏蔽/替换上报文本中的内容（窗口标题与媒体状态都生效）
+# # 规则按顺序依次应用，replace 支持捕获组展开（$1、${name}），
+# # 省略 replace 或为空字符串则直接删除匹配内容。
+# [[sleepy.redact]]
+# pattern = "YouTube"
+# replace = "视频网站"
+#
+# [[sleepy.redact]]
+# pattern = "\\(\\d+\\)\\s*"   # 删除形如 "(3) " 的通知计数
+#
+# [[sleepy.redact]]
+# pattern = "— .*"               # 删除浏览器标题中 "— " 之后的网站名

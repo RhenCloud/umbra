@@ -7,7 +7,7 @@ use log::{debug, info, warn};
 use mpris::{PlaybackStatus, PlayerFinder};
 use regex::Regex;
 use reqwest::Client;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{json, Map, Value};
 use tokio::sync::RwLock;
 use tokio::task::JoinHandle;
@@ -16,6 +16,45 @@ use crate::config::Config;
 use crate::events::UmbraEvent;
 use crate::plugins::{FromConfig, Plugin};
 use crate::umbriel::{UmbrielClient, Window};
+
+/// Regex rule masking/replacing parts of the reported status text.
+///
+/// Applied in order to both the focused-window status and the media status
+/// before anything is sent to the server. `replace` supports regex capture
+/// group expansion (`$1`, `${name}`); the default empty string deletes matches.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RedactRule {
+    /// Regex pattern matched against the status text (validated at parse time)
+    #[serde(deserialize_with = "deserialize_validated_regex")]
+    pub pattern: String,
+    /// Replacement text; empty string (default) removes matches entirely
+    #[serde(default)]
+    pub replace: String,
+}
+
+fn deserialize_validated_regex<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    use serde::de::Error;
+    let pattern = String::deserialize(deserializer)?;
+    Regex::new(&pattern)
+        .map_err(|e| Error::custom(format!("invalid redact pattern '{}': {}", pattern, e)))?;
+    Ok(pattern)
+}
+
+/// Apply redact rules in order; invalid patterns are skipped with a warning.
+/// (Patterns are validated at config parse time, so this is defensive.)
+pub fn apply_redact_rules(rules: &[RedactRule], text: &str) -> String {
+    let mut out = text.to_string();
+    for rule in rules {
+        match Regex::new(&rule.pattern) {
+            Ok(re) => out = re.replace_all(&out, rule.replace.as_str()).into_owned(),
+            Err(e) => warn!("invalid redact pattern '{}': {}", rule.pattern, e),
+        }
+    }
+    out
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SleepyConfig {
@@ -46,6 +85,10 @@ pub struct SleepyConfig {
     /// Polling interval in seconds for media playback status
     #[serde(default = "default_media_poll_interval")]
     pub media_poll_interval: u64,
+    /// Regex rules masking/replacing parts of the reported status text,
+    /// applied in order (`[[sleepy.redact]]` entries)
+    #[serde(default)]
+    pub redact: Vec<RedactRule>,
 }
 
 fn default_media_poll_interval() -> u64 {
@@ -155,7 +198,7 @@ impl SleepyPlugin {
         }
 
         let title = window.title.trim();
-        if title.is_empty() {
+        let raw = if title.is_empty() {
             window
                 .app_id
                 .clone()
@@ -163,7 +206,8 @@ impl SleepyPlugin {
                 .unwrap_or_else(|| "Unknown".to_string())
         } else {
             title.to_string()
-        }
+        };
+        apply_redact_rules(&self.config.redact, &raw)
     }
 
     async fn handle_focused_window(&mut self, window: &Window) -> Result<()> {
@@ -221,7 +265,7 @@ impl SleepyPlugin {
         }
 
         let status = if playing {
-            content.clone()
+            apply_redact_rules(&config.redact, &content)
         } else {
             "没有媒体播放".to_string()
         };
@@ -239,6 +283,53 @@ impl SleepyPlugin {
         *last_playing = playing;
         *last_content = content;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{apply_redact_rules, RedactRule};
+
+    fn rule(pattern: &str, replace: &str) -> RedactRule {
+        RedactRule {
+            pattern: pattern.to_string(),
+            replace: replace.to_string(),
+        }
+    }
+
+    #[test]
+    fn redact_deletes_match_with_empty_replace() {
+        let rules = vec![rule("\\(\\d+\\)\\s*", "")];
+        assert_eq!(
+            apply_redact_rules(&rules, "(3) Inbox - Gmail"),
+            "Inbox - Gmail"
+        );
+    }
+
+    #[test]
+    fn redact_replaces_text() {
+        let rules = vec![rule("YouTube", "视频网站")];
+        assert_eq!(
+            apply_redact_rules(&rules, "some video - YouTube"),
+            "some video - 视频网站"
+        );
+    }
+
+    #[test]
+    fn redact_supports_capture_groups() {
+        let rules = vec![rule("user@\\S+", "user@***")];
+        assert_eq!(apply_redact_rules(&rules, "user@example.com"), "user@***");
+    }
+
+    #[test]
+    fn redact_rules_apply_in_order() {
+        let rules = vec![rule("abc", "xbc"), rule("xbc", "zzz")];
+        assert_eq!(apply_redact_rules(&rules, "abc"), "zzz");
+    }
+
+    #[test]
+    fn redact_no_rules_returns_input() {
+        assert_eq!(apply_redact_rules(&[], "unchanged"), "unchanged");
     }
 }
 
